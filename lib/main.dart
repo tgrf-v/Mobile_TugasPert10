@@ -49,6 +49,16 @@ class _InventarisPageState extends State<InventarisPage> {
   void _pesan(String pesan) => ScaffoldMessenger.of(context)
       .showSnackBar(SnackBar(content: Text(pesan)));
 
+  Future<void> _ubah(Barang asal) async {
+    final hasil = await Navigator.push<Barang>(context,
+      MaterialPageRoute(builder: (_) => FormBarangPage(barang: asal)));
+    if (!mounted || hasil == null) return;
+    final index = _barang.indexWhere((item) => item.kode == asal.kode);
+    if (index < 0) return;
+    setState(() => _barang[index] = hasil);
+    
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -60,7 +70,8 @@ class _InventarisPageState extends State<InventarisPage> {
             return Card(child: ListTile(
               title: Text(b.nama),
               subtitle: Text('${b.kode} • Stok: ${b.stok}'),
-              
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [IconButton(tooltip: 'Edit', onPressed: () => _ubah(b), icon: const Icon(Icons.edit)),
+]),
             ));
           },
         ),
