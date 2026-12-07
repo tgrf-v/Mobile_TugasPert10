@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() => runApp(const MaterialApp(
   debugShowCheckedModeBanner: false,
@@ -34,6 +35,48 @@ class _InventarisPageState extends State<InventarisPage> {
     const Barang(kode: 'BRG002', nama: 'Keyboard', stok: 3),
   ];
 
+  bool _loading = true;
+  final SharedPreferencesAsync _prefs = SharedPreferencesAsync();
+  static const String _key = 'inventaris_v1';
+
+  @override
+  void initState() {
+    super.initState();
+    _muat();
+  }
+
+  Future<void> _muat() async {
+    try {
+      final saved = await _prefs.getString(_key);
+      if (!mounted) return;
+      if (saved != null) {
+        final raw = jsonDecode(saved) as List<dynamic>;
+        setState(() {
+          _barang
+            ..clear()
+            ..addAll(raw.map((e) => Barang.fromJson(e as Map<String, dynamic>)));
+        });
+      }
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal memuat data: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _simpan() async {
+    final data = jsonEncode(_barang.map((e) => e.toJson()).toList());
+    try {
+      await _prefs.setString(_key, data);
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal menyimpan data: $e')),
+      );
+    }
+  }
+
   Future<void> _tambah() async {
     final baru = await Navigator.push<Barang>(context,
       MaterialPageRoute(builder: (_) => const FormBarangPage()));
@@ -43,7 +86,7 @@ class _InventarisPageState extends State<InventarisPage> {
       return;
     }
     setState(() => _barang.add(baru));
-    
+    await _simpan();
   }
 
   void _pesan(String pesan) => ScaffoldMessenger.of(context)
@@ -56,7 +99,7 @@ class _InventarisPageState extends State<InventarisPage> {
     final index = _barang.indexWhere((item) => item.kode == asal.kode);
     if (index < 0) return;
     setState(() => _barang[index] = hasil);
-    
+    await _simpan();
   }
 
   Future<void> _hapus(Barang barang) async {
@@ -72,14 +115,14 @@ class _InventarisPageState extends State<InventarisPage> {
     );
     if (!mounted || setuju != true) return;
     setState(() => _barang.removeWhere((item) => item.kode == barang.kode));
-    
+    await _simpan();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Inventaris Laboratorium')),
-      body: ListView.builder(
+      body: _loading ? const Center(child: CircularProgressIndicator()) : ListView.builder(
           itemCount: _barang.length,
           itemBuilder: (context, i) {
             final b = _barang[i];
