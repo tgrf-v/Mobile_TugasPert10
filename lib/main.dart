@@ -59,6 +59,22 @@ class _InventarisPageState extends State<InventarisPage> {
     
   }
 
+  Future<void> _hapus(Barang barang) async {
+    final setuju = await showDialog<bool>(context: context, builder: (ctx) =>
+      AlertDialog(
+        title: const Text('Hapus barang?'),
+        content: Text('Hapus ${barang.nama} (${barang.kode})?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Hapus')),
+        ],
+      ),
+    );
+    if (!mounted || setuju != true) return;
+    setState(() => _barang.removeWhere((item) => item.kode == barang.kode));
+    
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -71,6 +87,7 @@ class _InventarisPageState extends State<InventarisPage> {
               title: Text(b.nama),
               subtitle: Text('${b.kode} • Stok: ${b.stok}'),
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [IconButton(tooltip: 'Edit', onPressed: () => _ubah(b), icon: const Icon(Icons.edit)),
+IconButton(tooltip: 'Hapus', onPressed: () => _hapus(b), icon: const Icon(Icons.delete)),
 ]),
             ));
           },
