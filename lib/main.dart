@@ -38,7 +38,7 @@ class _InventarisPageState extends State<InventarisPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Inventaris Laboratorium')),
-      body: const Center(child: Text('Tahap 0: kerangka aplikasi siap')),
+      body: Center(child: Text('Data awal: ${_barang.length} barang')),
       floatingActionButton: null,
     );
   }
